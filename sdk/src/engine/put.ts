@@ -7,6 +7,7 @@ import type { EngineContext } from "./context.js";
 import { isOwnVersionObject } from "./evidence.js";
 import { syncLive } from "./live.js";
 import { promote } from "./promote.js";
+import { deleteUnreferenced, trim } from "./retention.js";
 import { assertLeaseHeld, runClaimed } from "./run-claimed.js";
 
 export interface PutOptions {
@@ -62,6 +63,7 @@ export async function put(ctx: EngineContext, rawKey: string, data: Uint8Array |
     throw e;
   }
 
+  let orphans: string[] = [];
   const { liveEtag } = await runClaimed(
     ctx,
     key,
@@ -70,16 +72,22 @@ export async function put(ctx: EngineContext, rawKey: string, data: Uint8Array |
       assertLeaseHeld(ctx, key, op);
       return { liveEtag: await promote(ctx, key, objectKey, objectEtag, op.expectedLiveEtag) };
     },
-    (r) => ({
-      ...manifest,
-      versions: [...manifest.versions, { ...record, etag: objectEtag }],
-      current: versionId,
-      liveEtag: r.liveEtag,
-      pending: null,
-    }),
+    (r) => {
+      const trimmed = trim(ctx, {
+        ...manifest,
+        versions: [...manifest.versions, { ...record, etag: objectEtag }],
+        current: versionId,
+        liveEtag: r.liveEtag,
+        pending: null,
+      });
+      orphans = trimmed.orphans;
+      return trimmed.manifest;
+    },
     // Recovery verified the live object holds this version (same content), so it has an ETag.
     (s) => ({ liveEtag: s.liveEtag ?? objectEtag }),
   );
+  // Best-effort, and re-checked against the committed manifest: it never fails a write that already committed.
+  await deleteUnreferenced(ctx, key, orphans);
   return { key, versionId, sha256, size: bytes.byteLength, etag: liveEtag };
 }
 

@@ -6,6 +6,7 @@ import type { EngineContext } from "./context.js";
 import { isOwnVersionObject } from "./evidence.js";
 import { syncLive } from "./live.js";
 import { promote } from "./promote.js";
+import { deleteUnreferenced, trim } from "./retention.js";
 import type { PutResult } from "./put.js";
 import { assertLeaseHeld, runClaimed } from "./run-claimed.js";
 
@@ -46,6 +47,7 @@ export async function restore(ctx: EngineContext, rawKey: string, versionId: str
   };
   const rev = await claim(ctx, key, manifest, loaded.rev, op);
 
+  let orphans: string[] = [];
   const liveEtag = await runClaimed(
     ctx,
     key,
@@ -54,8 +56,13 @@ export async function restore(ctx: EngineContext, rawKey: string, versionId: str
       assertLeaseHeld(ctx, key, op);
       return promote(ctx, key, objectKey, objectEtag, op.expectedLiveEtag);
     },
-    (etag) => ({ ...manifest, versions: [...manifest.versions, record], current: record.versionId, liveEtag: etag, pending: null }),
+    (etag) => {
+      const trimmed = trim(ctx, { ...manifest, versions: [...manifest.versions, record], current: record.versionId, liveEtag: etag, pending: null });
+      orphans = trimmed.orphans;
+      return trimmed.manifest;
+    },
     (s) => s.liveEtag ?? objectEtag,
   );
+  await deleteUnreferenced(ctx, key, orphans);
   return { key, versionId: record.versionId, sha256, size, etag: liveEtag };
 }
