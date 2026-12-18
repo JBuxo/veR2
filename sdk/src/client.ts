@@ -1,10 +1,12 @@
 import { remove, type DeleteResult } from "./engine/delete.js";
 import type { EngineContext } from "./engine/context.js";
+import { prune, type PruneResult } from "./engine/prune.js";
 import { put, type PutOptions, type PutResult } from "./engine/put.js";
 import { recover, type RecoverOptions, type RecoveryResult } from "./engine/recover.js";
 import { restore } from "./engine/restore.js";
+import { type RetentionPolicy, validatePolicy } from "./engine/retention.js";
 import { download, type DownloadResult, listVersions } from "./engine/versions.js";
-import { ConcurrencyConflictError, StorageError, Ver2Error } from "./errors.js";
+import { ConcurrencyConflictError, ConfigurationError, StorageError, Ver2Error } from "./errors.js";
 import { ulid } from "./ids.js";
 import { canonicalKey, validateNamespace } from "./keys.js";
 import { layout } from "./layout.js";
@@ -22,6 +24,8 @@ export interface Ver2Options {
   leaseMs?: number;
   now?: () => Date;
   newId?: () => string;
+  /** Keep only the newest N history records per key, trimmed in the same write that commits. Off by default. */
+  retention?: RetentionPolicy;
 }
 
 /** Convert anything thrown below the facade into a public Ver2Error. */
@@ -62,6 +66,7 @@ export class Ver2 {
       leaseMs: options.leaseMs ?? 60_000,
       now: options.now ?? (() => new Date()),
       newId: options.newId ?? (() => ulid()),
+      retention: options.retention ? validatePolicy(options.retention) : undefined,
     };
     this.ctx = ctx;
     this.versions = {
@@ -86,6 +91,29 @@ export class Ver2 {
 
   recover(key: string, options?: RecoverOptions): Promise<RecoveryResult> {
     return guard(() => recover(this.ctx, canonicalKey(key, this.ctx.policy), options));
+  }
+
+  /**
+   * Drop history beyond `policy` (default: the client's `retention`). Pruned versions can no longer be listed,
+   * downloaded or restored. Use `{ dryRun: true }` to see what would go.
+   */
+  async prune(key: string, policy?: RetentionPolicy, options?: { dryRun?: boolean }): Promise<PruneResult> {
+    const effective = policy ?? this.ctx.retention;
+    if (!effective) throw new ConfigurationError("prune needs a policy: pass one, or set `retention` when creating the client");
+    return guard(() => prune(this.ctx, key, effective, options));
+  }
+
+  /** Prune every versioned key; yields only the keys that had something to drop. */
+  async *pruneAll(policy?: RetentionPolicy, options?: { dryRun?: boolean }): AsyncGenerator<PruneResult> {
+    let cursor: string | undefined;
+    do {
+      const page = await this.list("", { cursor });
+      for (const key of page.keys) {
+        const result = await this.prune(key, policy, options);
+        if (result.droppedVersionIds.length > 0) yield result;
+      }
+      cursor = page.cursor;
+    } while (cursor);
   }
 
   /** Recover every key with a pending operation; yields only keys that needed attention. */
