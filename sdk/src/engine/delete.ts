@@ -4,6 +4,7 @@ import { claim, loadForWrite } from "./claim.js";
 import type { EngineContext } from "./context.js";
 import { syncLive } from "./live.js";
 import { commit } from "./manifest.js";
+import { deleteUnreferenced, trim } from "./retention.js";
 import { assertLeaseHeld, confirmClaim, runClaimed } from "./run-claimed.js";
 
 export interface DeleteResult {
@@ -38,6 +39,7 @@ export async function remove(ctx: EngineContext, rawKey: string): Promise<Delete
     startedAt: ctx.now().toISOString(),
   };
   const rev = await claim(ctx, key, manifest, loaded.rev, op);
+  let orphans: string[] = [];
   await runClaimed(
     ctx,
     key,
@@ -49,8 +51,13 @@ export async function remove(ctx: EngineContext, rawKey: string): Promise<Delete
       assertLeaseHeld(ctx, key, op);
       await ctx.store.delete(key);
     },
-    () => ({ ...manifest, versions: [...manifest.versions, record], current: null, liveEtag: null, pending: null }),
+    () => {
+      const trimmed = trim(ctx, { ...manifest, versions: [...manifest.versions, record], current: null, liveEtag: null, pending: null });
+      orphans = trimmed.orphans;
+      return trimmed.manifest;
+    },
     () => undefined,
   );
+  await deleteUnreferenced(ctx, key, orphans);
   return { key, versionId: record.versionId };
 }
