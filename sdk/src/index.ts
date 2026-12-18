@@ -22,6 +22,8 @@ export {
   StoreError,
 } from "./storage/types.js";
 export type { DeleteResult } from "./engine/delete.js";
+export type { PruneResult } from "./engine/prune.js";
+export type { RetentionPolicy } from "./engine/retention.js";
 export type { PutOptions, PutResult } from "./engine/put.js";
 export type { RecoverOptions, RecoveryOutcome, RecoveryResult } from "./engine/recover.js";
 export type { DownloadResult } from "./engine/versions.js";
