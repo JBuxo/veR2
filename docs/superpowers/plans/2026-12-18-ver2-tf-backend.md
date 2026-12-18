@@ -2094,7 +2094,15 @@ Where the code differs from the plan above:
 - `test/runtime-agnostic.test.ts`: adds a check that the forbidden patterns actually match what they claim to.
 - Task 8's crash tests all passed unmodified against the engine, including the two lost-response cases (a thrown plain `Error` leaves the op pending, so the retry within the lease is `503`).
 
-Status: Task 13 (manual OpenTofu end-to-end against real R2) has **not** been run. It still needs the `force-unlock` empty-body check. Task 14's push and PR are pending the owner's review of the specs.
+Task 13 (manual end-to-end), run 2026-12-18 with **Terraform 1.16.5** (OpenTofu was not installed) against the built handler over real HTTP, with `MemoryObjectStore` behind it. The R2 half was **not** run: the configured R2 credentials return `401 Unauthorized`.
+
+- `init` + `apply`: `GET` 404, `LOCK` 200, `POST ?ID=<lock id>` 200, `UNLOCK` 200 (with the 207-byte lock info). One version recorded.
+- A changed `apply` recorded a second version; an unchanged `apply` recorded none (the no-op skip works with a real client).
+- A lock held by another party: `apply` failed with `423` and Terraform printed the holder's lock info.
+- **`terraform force-unlock` sends `UNLOCK` with an empty body** (0 bytes) and gets `200`. The empty-body assumption holds.
+- Force-unlock **during** an `apply` (a 12 s `local-exec`): the run's final `POST ?ID=…` was refused with `409`, Terraform reported "Failed to save state", wrote `errored.tfstate`, and history was unchanged.
+
+Not covered: R2 itself (the lock `If-None-Match: *` create and the version copies against the real bucket), and OpenTofu. Task 14's push and PR are pending the owner's review of the specs.
 
 ### Task 13: Manual end-to-end against real R2 and OpenTofu
 
