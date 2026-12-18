@@ -16,6 +16,9 @@ export function SiteHeader() {
           <Link href="/docs/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
             Docs
           </Link>
+          <Link href="/changelog/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            Changelog
+          </Link>
           <a href={site.npm.sdk} className={buttonVariants({ variant: "ghost", size: "sm" })}>
             npm
           </a>

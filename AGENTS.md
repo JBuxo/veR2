@@ -30,6 +30,7 @@ npm run typecheck
 npm run build
 npm test -w @ver2/sdk -- put    # one package, filtered by file name
 npm run dev -w @ver2/site       # website at http://localhost:3000
+npm run changelog -w @ver2/site  # regenerate site/content/changelog.json from git history
 ```
 
 R2 integration tests read the repo-root `.env.local` (`R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`). Use a **dedicated test bucket**. Tests write under `ver2-it/<run>/` and clean up after themselves.
@@ -64,6 +65,7 @@ R2 integration tests read the repo-root `.env.local` (`R2_ACCOUNT_ID`, `R2_BUCKE
 ## Commits and PRs
 
 - Conventional Commits (`feat(sdk): …`, `fix(cli): …`, `docs: …`, `test: …`, `chore: …`).
+  The website changelog is generated from these messages: only `feat`, `fix`, `perf` and breaking changes (`!` or a `BREAKING CHANGE:` footer) appear, and `(site)`-scoped commits are left out. Regenerate and commit `site/content/changelog.json` when you cut a release.
 - One logical change per commit. PRs need passing `npm test` and `npm run typecheck`, and must say whether R2 integration tests were run.
 - Never commit credentials, `.env*` files (except `.env.example`), bucket names from real deployments, or probe output.
 

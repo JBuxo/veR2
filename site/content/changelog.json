@@ -1,0 +1,239 @@
+{
+  "releases": [
+    {
+      "id": "unreleased",
+      "title": "Unreleased",
+      "tags": [],
+      "date": null,
+      "sections": [
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "entries": [
+            {
+              "hash": "32252ac",
+              "scope": "cli",
+              "description": "release 0.1.1 with the ver2 binary; build before publishing",
+              "breaking": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cli-v0.1.0",
+      "title": "@ver2/cli 0.1.0 · @ver2/sdk 0.1.0",
+      "tags": [
+        "cli-v0.1.0",
+        "sdk-v0.1.0"
+      ],
+      "date": "2026-10-16",
+      "sections": [
+        {
+          "type": "feat",
+          "title": "Features",
+          "entries": [
+            {
+              "hash": "8bf99dc",
+              "scope": "cli",
+              "description": "add put, rm, ls, versions, restore, download and reconcile",
+              "breaking": false
+            },
+            {
+              "hash": "ba67c98",
+              "scope": "sdk",
+              "description": "add Ver2 facade and public API",
+              "breaking": false
+            },
+            {
+              "hash": "a56c6c4",
+              "scope": "sdk",
+              "description": "add restore, version listing and verified download",
+              "breaking": false
+            },
+            {
+              "hash": "2117658",
+              "scope": "sdk",
+              "description": "add journaled logical delete",
+              "breaking": false
+            },
+            {
+              "hash": "d3bd7ed",
+              "scope": "sdk",
+              "description": "add journaled put with guarded promote and recovery tests",
+              "breaking": false
+            },
+            {
+              "hash": "c64b2ec",
+              "scope": "sdk",
+              "description": "add evidence-based recovery and write admission",
+              "breaking": false
+            },
+            {
+              "hash": "6d7fa63",
+              "scope": "sdk",
+              "description": "add engine context and live-state sync for direct writes",
+              "breaking": false
+            },
+            {
+              "hash": "6ce4cb2",
+              "scope": "sdk",
+              "description": "add manifest types and manifests-in-bucket metadata store",
+              "breaking": false
+            },
+            {
+              "hash": "bb261df",
+              "scope": "sdk",
+              "description": "add S3ObjectStore for R2 and run the contract suite against R2",
+              "breaking": false
+            },
+            {
+              "hash": "47fef53",
+              "scope": "sdk",
+              "description": "add ObjectStore interface, memory store and contract suite",
+              "breaking": false
+            },
+            {
+              "hash": "e24c0be",
+              "scope": "sdk",
+              "description": "add SHA-256 helpers and verifying stream",
+              "breaking": false
+            },
+            {
+              "hash": "e5b5003",
+              "scope": "sdk",
+              "description": "add ULID generator",
+              "breaking": false
+            },
+            {
+              "hash": "de2535a",
+              "scope": "sdk",
+              "description": "add key and namespace policy",
+              "breaking": false
+            },
+            {
+              "hash": "f7b8755",
+              "scope": "sdk",
+              "description": "add public error types",
+              "breaking": false
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "title": "Fixes",
+          "entries": [
+            {
+              "hash": "eed51c4",
+              "scope": "sdk",
+              "description": "settle an op whose commit was answered with an error status",
+              "breaking": false
+            },
+            {
+              "hash": "858a974",
+              "scope": "sdk",
+              "description": "return normal success when an op is settled forward from evidence",
+              "breaking": false
+            },
+            {
+              "hash": "38149e2",
+              "scope": "sdk",
+              "description": "require a single id segment in isOwnVersionObject",
+              "breaking": false
+            },
+            {
+              "hash": "9b2ef24",
+              "scope": "sdk",
+              "description": "self-settle a failed op only when storage answered with a status",
+              "breaking": false
+            },
+            {
+              "hash": "300abc9",
+              "scope": "sdk",
+              "description": "only delete manifest-supplied objects under the key's version prefix",
+              "breaking": false
+            },
+            {
+              "hash": "7bb1920",
+              "scope": "sdk",
+              "description": "handle deleted sources and lost-response retries when adopting live objects",
+              "breaking": false
+            },
+            {
+              "hash": "46f8a93",
+              "scope": "sdk",
+              "description": "keep a stuck put's bytes on accept-live as an unconfirmed version",
+              "breaking": false
+            },
+            {
+              "hash": "768f48d",
+              "scope": "sdk",
+              "description": "settle a failed op from evidence before returning",
+              "breaking": false
+            },
+            {
+              "hash": "c020e06",
+              "scope": "sdk",
+              "description": "fence live-key mutations with the claim lease",
+              "breaking": false
+            },
+            {
+              "hash": "ae2ab68",
+              "scope": "sdk",
+              "description": "never claim over another writer's pending op after recovery",
+              "breaking": false
+            },
+            {
+              "hash": "93905fa",
+              "scope": "sdk",
+              "description": "require same content (bytes and headers) as recovery and promote evidence",
+              "breaking": false
+            },
+            {
+              "hash": "c6f338b",
+              "scope": "sdk",
+              "description": "validate pending ops and version records in manifests",
+              "breaking": false
+            },
+            {
+              "hash": "70937d5",
+              "scope": "sdk",
+              "description": "validate manifests on read, classify body errors, document metadata contract",
+              "breaking": false
+            },
+            {
+              "hash": "0b3ae58",
+              "scope": "sdk",
+              "description": "S3ObjectStore follow-ups (network codes, endpoint errors, timeout docs)",
+              "breaking": false
+            },
+            {
+              "hash": "d07a1f0",
+              "scope": "sdk",
+              "description": "classify network errors, add timeouts, enforce R2 guards in S3ObjectStore",
+              "breaking": false
+            },
+            {
+              "hash": "60d35f8",
+              "scope": "sdk",
+              "description": "tidy memory store edge cases",
+              "breaking": false
+            },
+            {
+              "hash": "23f4311",
+              "scope": "sdk",
+              "description": "pin R2 edge cases in contract suite; harden memory store and src guard",
+              "breaking": false
+            },
+            {
+              "hash": "ce9d340",
+              "scope": "sdk",
+              "description": "harden key/namespace policy and id inputs; guard runtime-agnostic src",
+              "breaking": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
