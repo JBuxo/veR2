@@ -47,7 +47,7 @@ site/app/docs/     cli-reference (ver2 prune), configuration (retention), guaran
 - Modify: `sdk/src/engine/context.ts`, `sdk/test/helpers.ts`
 - Test: `sdk/test/engine/retention.test.ts`
 
-- [ ] **Step 0: Branch**
+- [x] **Step 0: Branch**
 
 The spec and plans live on `docs/tf-backend-spec`, so branch from it:
 
@@ -56,7 +56,7 @@ git checkout docs/tf-backend-spec
 git checkout -b feat/retention
 ```
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `sdk/test/engine/retention.test.ts`:
 
@@ -254,7 +254,7 @@ describe("deleteUnreferenced", () => {
 });
 ```
 
-- [ ] **Step 2: Add `retention` to the test helper**
+- [x] **Step 2: Add `retention` to the test helper**
 
 In `sdk/test/helpers.ts`, change the imports and `setup`:
 
@@ -269,12 +269,12 @@ export function setup(options: { fault?: FaultHook; retention?: RetentionPolicy 
 
 and add `retention: options.retention,` to the `ctx` object literal (after `newId`). (`MemoryObjectStore` takes `{ fault }` only, so pass that field, not the whole options object.)
 
-- [ ] **Step 3: Run it to see it fail**
+- [x] **Step 3: Run it to see it fail**
 
 Run: `npm test -w @ver2/sdk -- retention`
 Expected: FAIL, `Failed to resolve import "../../src/engine/retention.js"`.
 
-- [ ] **Step 4: Add the context field**
+- [x] **Step 4: Add the context field**
 
 In `sdk/src/engine/context.ts`, add the import and field:
 
@@ -287,7 +287,7 @@ import type { RetentionPolicy } from "./retention.js";
   retention?: RetentionPolicy;
 ```
 
-- [ ] **Step 5: Implement `retention.ts`**
+- [x] **Step 5: Implement `retention.ts`**
 
 `sdk/src/engine/retention.ts`:
 
@@ -393,7 +393,7 @@ export async function deleteUnreferenced(ctx: EngineContext, key: string, candid
 }
 ```
 
-- [ ] **Step 6: Run it to see it pass**
+- [x] **Step 6: Run it to see it pass**
 
 Run: `npm test -w @ver2/sdk -- retention`
 Expected: all tests in `retention.test.ts` pass.
@@ -401,7 +401,7 @@ Expected: all tests in `retention.test.ts` pass.
 Run: `npm run typecheck -w @ver2/sdk`
 Expected: exit 0.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add sdk/src/engine/retention.ts sdk/src/engine/context.ts sdk/test/helpers.ts sdk/test/engine/retention.test.ts
@@ -416,7 +416,7 @@ git commit -m "feat(sdk): retention policy, prune planning and safe object delet
 - Create: `sdk/src/engine/prune.ts`
 - Test: `sdk/test/engine/prune.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `sdk/test/engine/prune.test.ts`:
 
@@ -618,12 +618,12 @@ describe("prune", () => {
 
 The helpers `t.advance` and `t.versionObjects` already exist in `sdk/test/helpers.ts`.
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/sdk -- engine/prune`
 Expected: FAIL, `Failed to resolve import "../../src/engine/prune.js"`.
 
-- [ ] **Step 3: Implement `prune.ts`**
+- [x] **Step 3: Implement `prune.ts`**
 
 `sdk/src/engine/prune.ts`:
 
@@ -712,14 +712,14 @@ export async function prune(
 }
 ```
 
-- [ ] **Step 4: Run it to see it pass**
+- [x] **Step 4: Run it to see it pass**
 
 Run: `npm test -w @ver2/sdk -- engine/prune`
 Expected: all tests pass. If the "keeps changing" test fails because the loop retried fewer or more than expected, read `MAX_ATTEMPTS`: the third conflict is rethrown.
 
 Note on the "dry run never writes" test: `crashOn(..., 1)` makes the first manifest write (the claim) throw, leaving no pending op, so that test cannot leave one. If it passes vacuously (no pending op, `writes` stays 0 for the wrong reason), change it to the working pattern from the "refuses while another operation holds the key" test (`nth = 2`, which fails the *commit* and leaves the claim pending) and keep the `advance(120_000)`. Verify by asserting `(await t.manifest())?.pending` is not null before the dry run.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add sdk/src/engine/prune.ts sdk/test/engine/prune.test.ts
@@ -734,7 +734,7 @@ git commit -m "feat(sdk): prune a key's history, committing the manifest before 
 - Modify: `sdk/src/engine/put.ts`, `sdk/src/engine/delete.ts`, `sdk/src/engine/restore.ts`
 - Test: `sdk/test/engine/auto-trim.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `sdk/test/engine/auto-trim.test.ts`:
 
@@ -853,12 +853,12 @@ describe("retention on commit", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/sdk -- auto-trim`
 Expected: FAIL. `retention` has no effect yet (the first test sees 6 versions, not 3).
 
-- [ ] **Step 3: Wire it into `put.ts`**
+- [x] **Step 3: Wire it into `put.ts`**
 
 In `sdk/src/engine/put.ts`, add the import:
 
@@ -921,7 +921,7 @@ Change it to:
   return { key, versionId, sha256, size: bytes.byteLength, etag: liveEtag };
 ```
 
-- [ ] **Step 4: Wire it into `delete.ts`**
+- [x] **Step 4: Wire it into `delete.ts`**
 
 In `sdk/src/engine/delete.ts`, add `import { deleteUnreferenced, trim } from "./retention.js";` and change the `runClaimed` call at the end. It currently ends:
 
@@ -948,7 +948,7 @@ Change to:
 
 and declare `let orphans: string[] = [];` immediately before that `await runClaimed(` call.
 
-- [ ] **Step 5: Wire it into `restore.ts`**
+- [x] **Step 5: Wire it into `restore.ts`**
 
 In `sdk/src/engine/restore.ts`, add `import { deleteUnreferenced, trim } from "./retention.js";`, declare `let orphans: string[] = [];` before the `runClaimed` call, and change its commit callback and the lines after it:
 
@@ -966,7 +966,7 @@ In `sdk/src/engine/restore.ts`, add `import { deleteUnreferenced, trim } from ".
 
 (The `const liveEtag = await runClaimed(` line above is unchanged.)
 
-- [ ] **Step 6: Run the whole SDK suite**
+- [x] **Step 6: Run the whole SDK suite**
 
 Run: `npm test -w @ver2/sdk`
 Expected: all tests pass, including the existing put/delete/restore/recover tests (no policy means `trim` is a no-op) and the integration tests if credentials are present.
@@ -976,7 +976,7 @@ Expected: exit 0.
 
 If the last auto-trim test ("never deletes an object the committed manifest still references") passes only vacuously, tighten it: assert at least one `.ver2/m/` write was actually failed by counting it. The invariant it guards is the one in `deleteUnreferenced`; Task 1's "never deletes the object of a pending operation" and the re-read behavior are the primary evidence.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add sdk/src/engine sdk/test/engine/auto-trim.test.ts
@@ -991,7 +991,7 @@ git commit -m "feat(sdk): trim history in the same manifest write that commits a
 - Modify: `sdk/src/client.ts`, `sdk/src/index.ts`
 - Test: `sdk/test/prune-client.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `sdk/test/prune-client.test.ts`:
 
@@ -1063,12 +1063,12 @@ describe("Ver2 retention", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/sdk -- prune-client`
 Expected: FAIL (`ver2.prune is not a function`, and the `retention` option is ignored).
 
-- [ ] **Step 3: Extend the client**
+- [x] **Step 3: Extend the client**
 
 In `sdk/src/client.ts`:
 
@@ -1128,7 +1128,7 @@ export type { PruneResult } from "./engine/prune.js";
 export type { RetentionPolicy } from "./engine/retention.js";
 ```
 
-- [ ] **Step 4: Run it to see it pass**
+- [x] **Step 4: Run it to see it pass**
 
 Run: `npm test -w @ver2/sdk`
 Expected: all pass.
@@ -1136,7 +1136,7 @@ Expected: all pass.
 Run: `npm run typecheck -w @ver2/sdk` and `npm run build -w @ver2/sdk`
 Expected: both exit 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add sdk/src sdk/test/prune-client.test.ts
@@ -1151,7 +1151,7 @@ git commit -m "feat(sdk): prune, pruneAll and a retention option on createVer2"
 - Modify: `cli/src/main.ts`, `cli/src/commands.ts`, `cli/src/types.ts`
 - Test: `cli/test/cli.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append inside the `describe("ver2 CLI", ...)` block of `cli/test/cli.test.ts` (before its closing `});`):
 
@@ -1233,12 +1233,12 @@ Append inside the `describe("ver2 CLI", ...)` block of `cli/test/cli.test.ts` (b
   });
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `npm test -w @ver2/cli -- cli`
 Expected: the new tests FAIL (`Unknown command "prune"`; `--keep` is an unknown option).
 
-- [ ] **Step 3: Add the flags and usage text**
+- [x] **Step 3: Add the flags and usage text**
 
 In `cli/src/types.ts`, add to `Flags`:
 
@@ -1271,7 +1271,7 @@ Add to the `parseArgs` `options`:
         all: { type: "boolean" },
 ```
 
-- [ ] **Step 4: Add the command**
+- [x] **Step 4: Add the command**
 
 In `cli/src/commands.ts`, change the first import to `import type { PruneResult, RecoveryResult, Ver2, VersionRecord } from "@ver2/sdk";`, add after `formatRecovery`:
 
@@ -1311,7 +1311,7 @@ and add this handler to `COMMANDS` after `reconcile`:
   },
 ```
 
-- [ ] **Step 5: Run it to see it pass**
+- [x] **Step 5: Run it to see it pass**
 
 Run: `npm test -w @ver2/cli`
 Expected: all pass.
@@ -1319,7 +1319,7 @@ Expected: all pass.
 Run: `npm run typecheck -w @ver2/cli` and `npm run build -w @ver2/cli`
 Expected: both exit 0.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add cli
@@ -1335,7 +1335,7 @@ The site has drift tests: the CLI reference must mention every command, so the d
 **Files:**
 - Modify: `site/app/docs/cli-reference/page.mdx`, `site/app/docs/configuration/page.mdx`, `site/app/docs/guarantees/page.mdx`, `README.md`, `docs/superpowers/specs/2026-12-18-ver2-retention.md`
 
-- [ ] **Step 1: CLI reference**
+- [x] **Step 1: CLI reference**
 
 In `site/app/docs/cli-reference/page.mdx`, add before `## Global options`:
 
@@ -1362,7 +1362,7 @@ and add to the Global options table nothing new, but add these rows to whichever
 | `--dry-run` | Report without changing anything |
 ```
 
-- [ ] **Step 2: Configuration**
+- [x] **Step 2: Configuration**
 
 In `site/app/docs/configuration/page.mdx`, add a row after the `leaseMs` row of the options table:
 
@@ -1370,7 +1370,7 @@ In `site/app/docs/configuration/page.mdx`, add a row after the `leaseMs` row of 
 | `retention` | off | `{ keepLast: n }`: keep only the newest `n` history records per key, trimmed in the same write that commits (no extra requests). See [`ver2 prune`](/docs/cli-reference/#prune) to apply a limit to existing history |
 ```
 
-- [ ] **Step 3: Guarantees**
+- [x] **Step 3: Guarantees**
 
 In `site/app/docs/guarantees/page.mdx`, replace the sentence `Retention and pruning are planned.` (end of the "History lives in one manifest per key" bullet) with:
 
@@ -1378,7 +1378,7 @@ In `site/app/docs/guarantees/page.mdx`, replace the sentence `Retention and prun
 Set `retention: { keepLast: n }` (or run `ver2 prune`) to cap it. Pruned versions are gone for good, and a history cut short by `keepLast` cannot be restored from.
 ```
 
-- [ ] **Step 4: README and spec**
+- [x] **Step 4: README and spec**
 
 In `README.md`, in the line listing planned features, change `(retention, audit, policies)` to `(audit, policies)` and add `ver2 prune` / `retention` to the CLI feature mention only if a features list for the CLI exists; if none does, leave the rest unchanged.
 
@@ -1388,7 +1388,7 @@ In `docs/superpowers/specs/2026-12-18-ver2-retention.md`, under "Surface", add `
 **Orphan deletion re-reads the manifest.** Step 6 does not trust the plan from step 4: it re-reads the manifest and skips every object a record or the pending operation still references. Without this, a commit that recovery settled without the trim would leave the plan's "orphans" referenced, and deleting them would lose data.
 ```
 
-- [ ] **Step 5: Run the site tests**
+- [x] **Step 5: Run the site tests**
 
 Run: `npm test -w @ver2/site`
 Expected: all pass (the drift test finds `ver2 prune` in the CLI reference).
@@ -1396,7 +1396,7 @@ Expected: all pass (the drift test finds `ver2 prune` in the CLI reference).
 Run: `npm run typecheck -w @ver2/site`
 Expected: exit 0.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add site README.md docs
@@ -1410,7 +1410,7 @@ git commit -m "docs: document retention and ver2 prune"
 **Files:**
 - Test: `sdk/test/integration/retention.test.ts`
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 `sdk/test/integration/retention.test.ts`:
 
@@ -1470,12 +1470,12 @@ describe.skipIf(!hasR2)("retention against R2", () => {
 });
 ```
 
-- [ ] **Step 2: Run it against R2**
+- [x] **Step 2: Run it against R2**
 
 Run: `npm test -w @ver2/sdk -- integration`
 Expected: all integration tests pass, including the three new ones. Without credentials they skip; in that case say so in the PR description instead of claiming they passed.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add sdk/test/integration/retention.test.ts
@@ -1486,12 +1486,12 @@ git commit -m "test(sdk): retention against real R2"
 
 ### Task 8: Final verification
 
-- [ ] **Step 1: Everything**
+- [x] **Step 1: Everything**
 
 Run: `npm test`, then `npm run typecheck`, then `npm run build -w @ver2/sdk -w @ver2/cli`.
 Expected: all green. (The site's own `next build` currently stops on a Next.js security advisory unrelated to this work; do not count it as a retention failure, and say so.)
 
-- [ ] **Step 2: A real end-to-end with the built CLI against R2**
+- [x] **Step 2: A real end-to-end with the built CLI against R2**
 
 Using a dedicated prefix and the built CLI (`node --env-file=.env.local cli/dist/index.js`):
 
@@ -1504,12 +1504,12 @@ node --env-file=.env.local cli/dist/index.js versions ver2-it/retention-e2e/doc.
 
 Expected: the dry run reports 2 versions and 2 objects and changes nothing; the real run reports the same as dropped/deleted; `versions` lists 2. Then delete everything under `ver2-it/retention-e2e/` and the matching `.ver2/` entries from the test bucket.
 
-- [ ] **Step 3: Check nothing sensitive is staged**
+- [x] **Step 3: Check nothing sensitive is staged**
 
 Run: `git status --short` and `git diff --name-only main...HEAD`
 Expected: no `.env*`, no `testbench/` output, no bucket names.
 
-- [ ] **Step 4: Push and open the PR**
+- [x] **Step 4: Push and open the PR**
 
 Only after the owner has reviewed the spec PR (this branch carries the spec and plan commits from `docs/tf-backend-spec`):
 
@@ -1533,6 +1533,17 @@ EOF
 ```
 
 ---
+
+## Implementation notes (done 2026-12-18)
+
+Where the code differs from the plan above:
+
+- `sdk/test/engine/retention.test.ts`: the `deleteUnreferenced` tests write the manifest directly with the real object keys instead of the plan's placeholder-then-rewrite dance.
+- `sdk/test/engine/prune.test.ts`: the dry-run test leaves a real pending op (the second manifest write fails) and asserts it is still pending, instead of the plan's `nth = 1` version that could not leave one.
+- `sdk/test/engine/auto-trim.test.ts`: the "recovery settled the commit untrimmed" test fails the commit write with an answered `StoreError` (status 500), which is what makes `runClaimed` settle through recovery. It was mutation-checked: replacing `deleteUnreferenced` with a plain delete of the computed orphans makes it fail (the still-referenced object of version 1 is deleted).
+- CLI tests append inside the existing `describe` block of `cli/test/cli.test.ts`.
+- Verification: `npm test` (sdk 340 incl. R2 integration, cli 18, site 7), `npm run typecheck`, and `npm run build -w @ver2/sdk -w @ver2/cli` all pass. The built CLI was run against a real R2 bucket (dry run, prune, `--all`, usage error) and the bucket was emptied afterwards. The site's `next build` is not part of this: it stops on a Next.js security advisory unrelated to this work.
+- Not done here: `TF_BACKEND_KEEP_LAST` for `@ver2/tf-backend` (that package lives on `feat/tf-backend`); age-based retention; GC of objects left by a failed delete (Phase 5).
 
 ## Self-Review
 
