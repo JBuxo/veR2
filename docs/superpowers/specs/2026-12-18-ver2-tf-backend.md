@@ -55,7 +55,7 @@ The `http` backend has no workspaces: one `address` is one state. Different stat
 | `POST /states/<name>[?ID=<lockId>]` | Write state | `200` |
 | `DELETE /states/<name>` | Delete state | `200` |
 | `LOCK /states/<name>/lock` | Acquire lock. Body: lock info JSON (`ID`, `Operation`, `Info`, `Who`, `Version`, `Created`, `Path`) | `200`, or `423` with the **existing** lock's JSON when already held |
-| `UNLOCK /states/<name>/lock` | Release lock. Body: lock info JSON | `200` |
+| `UNLOCK /states/<name>/lock` | Release lock. Body: lock info JSON, or **empty** (see Locking) | `200`, or `409` with the held lock's JSON when the ID in the body does not match |
 
 Terraform allows `LOCK`/`UNLOCK` to be configured as other methods (`lock_method`, `unlock_method`); the backend accepts the defaults only.
 
@@ -63,7 +63,7 @@ Terraform allows `LOCK`/`UNLOCK` to be configured as other methods (`lock_method
 
 ## State keys
 
-`/states/<name>` maps to the R2 key `<prefix><name>`, where `<prefix>` is configured (default `tfstate/`). The full key goes through `canonicalKey` before any I/O, so traversal and the reserved `.ver2/` namespace are rejected with `400`. The live state object stays at that key, unchanged, like any other veR2 object.
+`/states/<name>` maps to the R2 key `<prefix><name>`, where `<prefix>` is configured (default `tfstate/`). `<name>` may contain `/`, but its last segment cannot be `lock`: `/states/<name>/lock` is always the lock route. The full key goes through `canonicalKey` before any I/O, so traversal and the reserved `.ver2/` namespace are rejected with `400`. The live state object stays at that key, unchanged, like any other veR2 object.
 
 ## Operations
 
@@ -71,7 +71,7 @@ Terraform allows `LOCK`/`UNLOCK` to be configured as other methods (`lock_method
 
 **POST.**
 1. Lock check (below). A mismatch → `409`/`423` with the held lock's JSON.
-2. Hash the body. If it is identical to the current version's SHA-256, return `200` without writing. This avoids history noise and spends none of R2's roughly 1 write/s/key budget on no-op pushes.
+2. If the body is byte-identical to **both** the live object and the latest recorded `put` version (same SHA-256), return `200` without writing. This avoids history noise and spends none of R2's roughly 1 write/s/key budget on no-op pushes. Requiring both means a live object that is not yet recorded (a direct write, or an operation still pending after a crash) is never skipped: the real `put` adopts or recovers it.
 3. `Ver2.put(key, body)`.
 
 **DELETE.** Lock check, then `Ver2.delete(key)`. This writes a delete marker; the history stays and the state can be restored with `ver2 restore`.
@@ -92,9 +92,10 @@ Terraform's lock is **not** the veR2 manifest lease. The manifest CAS protects a
 The lock is a separate object, `<ns>/locks/<sha256(key)>` (`.ver2/locks/…`), holding the lock-info JSON exactly as Terraform sent it.
 
 - **Acquire:** `PUT` with `If-None-Match: *` (verified exact CAS on R2). `412` → `GET` the object and return `423` with its body.
-- **Release:** `GET` the lock, require its `ID` to equal the request's, then `DELETE`. R2 ignores conditions on `DELETE`, but only a holder (or `force-unlock`, which sends the ID the operator supplies) deletes, and nobody else can acquire while the object exists, so there is no window to lose.
+- **Release:** `GET` the lock; if the request body has an `ID`, it must equal the held one, then `DELETE`. Releasing when no lock is held succeeds (idempotent). R2 ignores conditions on `DELETE`, but only the holder or an operator deletes, and nobody else can acquire while the object exists, so there is no window to lose.
+- **`force-unlock`:** Terraform's `http` client re-sends the lock info it stored when it acquired the lock, and a fresh `terraform force-unlock` process has none, so it sends `UNLOCK` with an **empty body** and the ID is not in the request. An empty-body `UNLOCK` therefore releases unconditionally; it is still behind authentication. This is an assumption about the Terraform client, to be confirmed in the manual end-to-end run.
 - **No expiry.** Like Terraform's own backends, a crashed run leaves the lock until `terraform force-unlock <id>`. A silent timeout could let two applies run at once, which is worse than a stuck lock.
-- **Write checks:** `POST`/`DELETE` with an `ID` must match the held lock. With no lock held, writes without an `ID` are allowed (`terraform -lock=false`). With a lock held and no `ID`, the write is refused.
+- **Write checks:** `POST`/`DELETE` with an `ID` must match the held lock (`423` with the held lock's JSON otherwise). With no lock held, writes without an `ID` are allowed (`terraform -lock=false`). With a lock held and no `ID`, the write is refused (`423`). With an `ID` but no lock held, the lock was force-unlocked mid-run and another run may have started, so the write is refused (`409`).
 - The lock object lives under the reserved namespace, so veR2's key policy keeps it out of user keys, and Phase 5 GC must skip `<ns>/locks/`. The backend writes it through the `ObjectStore`, not `Ver2.put`: it is not versioned.
 
 ## Authentication
@@ -119,10 +120,13 @@ tf-backend/
   src/
     handler.ts     createHandler({ ver2, store, auth, prefix }) → (Request) => Response
     state.ts       GET / POST / DELETE
-    lock.ts        LOCK / UNLOCK
+    lock.ts        lock object store (acquire / read / release)
+    lock-handlers.ts  LOCK / UNLOCK routes and the write guard
     auth.ts        basic auth, constant-time compare
     errors.ts      SDK error → HTTP mapping
-    node.ts        node:http adapter + `ver2-tf-backend` bin
+    node.ts        node:http adapter
+    config.ts      environment → config (Node only)
+    main.ts        `ver2-tf-backend` bin (Node only)
   test/
 ```
 
@@ -135,6 +139,7 @@ Configuration (environment, same R2 variables as the CLI):
 | `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Bucket credentials, held only by this service |
 | `TF_BACKEND_USER`, `TF_BACKEND_PASSWORD` | Credentials Terraform must present |
 | `TF_BACKEND_PREFIX` | Key prefix for states. Default `tfstate/` |
+| `HOST` | Listen address. Default `127.0.0.1` (put TLS termination in front for anything else) |
 | `PORT` | Listen port. Default `8080` |
 
 ## Testing
@@ -146,7 +151,7 @@ Per `AGENTS.md`: TDD, unit tests on `MemoryObjectStore`, handler tested by calli
 - Auth: missing/wrong credentials → `401` with zero store calls; service refuses to start without credentials.
 - Key policy: `..`, `.ver2/…`, control characters → `400`.
 - Crash paths, via the store's `fault` hook: crash before the put, crash after the put but before commit (retry recovers), a direct write racing a POST. A `stuck` key surfaces as `500` naming `ver2 reconcile`.
-- Contract: lock acquire/release behavior is added to the `ObjectStore` contract suite (`If-None-Match: *` create, conditional-miss body readable), so the fake cannot drift from R2.
+- Contract: lock acquire relies only on `If-None-Match: *` create plus reading the existing object after a `412`. The existing contract case "put ifNoneMatch '*' only creates" already covers both against the memory store and R2, so no new case is needed.
 - Manual end-to-end with real OpenTofu/Terraform against a dedicated test bucket, recorded in `docs/research/` if it reveals R2 behavior not yet documented. Integration tests that need R2 skip without credentials.
 
 ## Documented limitations
