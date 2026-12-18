@@ -1,4 +1,4 @@
-import type { RecoveryResult, Ver2, VersionRecord } from "@ver2/sdk";
+import type { PruneResult, RecoveryResult, Ver2, VersionRecord } from "@ver2/sdk";
 import type { Output } from "./output.js";
 import { EXIT, type Flags, type Io, UsageError } from "./types.js";
 
@@ -26,6 +26,18 @@ const formatVersion = (v: VersionRecord) =>
   ].join("  ");
 
 const formatRecovery = (r: RecoveryResult) => `${r.key}: ${r.outcome}${r.reason ? ` (${r.reason})` : ""}`;
+
+const PRUNE_USAGE = "prune <key> --keep <n> [--dry-run]  |  prune --all --keep <n> [--dry-run]";
+
+function formatPrune(r: PruneResult): string {
+  const lines = [
+    r.dryRun
+      ? `${r.key}: would drop ${r.droppedVersionIds.length} version(s), delete ${r.orphanObjects.length} object(s)`
+      : `${r.key}: dropped ${r.droppedVersionIds.length} version(s), deleted ${r.deletedObjects.length} object(s)`,
+  ];
+  for (const f of r.failedObjects) lines.push(`  could not delete ${f.objectKey}: ${f.reason}`);
+  return lines.join("\n");
+}
 
 export const COMMANDS: Record<string, Handler> = {
   async put({ args, flags, client, io, out }) {
@@ -95,5 +107,25 @@ export const COMMANDS: Record<string, Handler> = {
     }
     out.result({ results }, results.length ? results.map(formatRecovery).join("\n") : "nothing to reconcile");
     return results.some((r) => r.outcome === "stuck") ? EXIT.incomplete : EXIT.ok;
+  },
+
+  async prune({ args, flags, client, out }) {
+    const keep = Number(flags.keep);
+    if (flags.keep === undefined || !Number.isInteger(keep) || keep < 1) {
+      throw new UsageError(`usage: ver2 ${PRUNE_USAGE} (--keep is an integer of at least 1)`);
+    }
+    // Exactly one of: a key, or --all.
+    if (Boolean(flags.all) === args.length > 0) throw new UsageError(`usage: ver2 ${PRUNE_USAGE}`);
+    const policy = { keepLast: keep };
+    const options = { dryRun: flags["dry-run"] ?? false };
+    const results: PruneResult[] = [];
+    if (flags.all) {
+      for await (const r of client.pruneAll(policy, options)) results.push(r);
+    } else {
+      const r = await client.prune(args[0] as string, policy, options);
+      if (r.droppedVersionIds.length > 0) results.push(r);
+    }
+    out.result({ results }, results.length ? results.map(formatPrune).join("\n") : "nothing to prune");
+    return results.some((r) => r.failedObjects.length > 0) ? EXIT.error : EXIT.ok;
   },
 };
