@@ -60,6 +60,7 @@ veR2 guarantees what R2 lets it guarantee and documents the rest. The evidence i
 |---|---|
 | `sdk/` | `@ver2/sdk`: engine, storage drivers, metadata stores |
 | `cli/` | `@ver2/cli`: the `ver2` command |
+| `tf-backend/` | `@ver2/tf-backend`: Terraform / OpenTofu `http` backend |
 | `site/` | Website: landing page and docs (Next.js, static export) |
 | `docs/superpowers/specs/` | Architecture and design decisions |
 | `docs/superpowers/plans/` | Implementation plans |

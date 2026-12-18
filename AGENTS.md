@@ -13,6 +13,7 @@ Status: **pre-alpha**. Design is in `docs/superpowers/specs/2026-10-13-ver2-arch
 ```
 sdk/          @ver2/sdk: engine, storage drivers, metadata stores
 cli/          @ver2/cli: the `ver2` command (thin wrapper over the SDK)
+tf-backend/   @ver2/tf-backend: Terraform/OpenTofu http backend (thin service over the SDK)
 site/         @ver2/site: website (landing + docs), static export, never published
 docs/
   superpowers/specs/    architecture and design decisions
