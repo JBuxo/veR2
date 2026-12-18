@@ -4,6 +4,7 @@ import type { Deps } from "./deps.js";
 import { errorResponse } from "./errors.js";
 import { textResponse } from "./http.js";
 import { LockStore } from "./lock.js";
+import { handleLock, handleUnlock } from "./lock-handlers.js";
 
 export interface BackendOptions {
   store: ObjectStore;
@@ -67,6 +68,8 @@ export function createHandler(options: BackendOptions): Handler {
     const key = canonicalKey(deps.prefix + target.name, policy);
 
     if (target.lock) {
+      if (req.method === "LOCK") return handleLock(deps, key, req);
+      if (req.method === "UNLOCK") return handleUnlock(deps, key, req);
       return textResponse(405, "use LOCK or UNLOCK", { allow: "LOCK, UNLOCK" });
     }
     return textResponse(405, "use GET, POST or DELETE", { allow: "GET, POST, DELETE" });
