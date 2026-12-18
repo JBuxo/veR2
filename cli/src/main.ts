@@ -14,13 +14,16 @@ Commands:
   restore <key> <versionId>   Make <versionId> the current version again
   download <key> [versionId]  Write a version to stdout or --output (sha256 verified)
   reconcile [key]             Settle interrupted operations (all keys if omitted)
+  prune <key>                 Drop all but the newest --keep <n> versions (--all: every key)
 
 Options:
   --json                      Machine-readable output
   --content-type <type>       put: Content-Type of the new version
   -o, --output <file>         download: write to <file>
-  --dry-run                   reconcile: report without changing anything
+  --dry-run                   reconcile, prune: report without changing anything
   --accept-live               reconcile: resolve stuck operations by keeping the live object
+  --keep <n>                  prune: how many of the newest versions to keep
+  --all                       prune: every versioned key instead of one
   -h, --help                  Show this help
 
 Configuration (environment or .env.local):
@@ -43,6 +46,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
         output: { type: "string", short: "o" },
         "dry-run": { type: "boolean" },
         "accept-live": { type: "boolean" },
+        keep: { type: "string" },
+        all: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
     });

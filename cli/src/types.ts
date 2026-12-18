@@ -27,5 +27,7 @@ export interface Flags {
   output?: string;
   "dry-run"?: boolean;
   "accept-live"?: boolean;
+  keep?: string;
+  all?: boolean;
   help?: boolean;
 }

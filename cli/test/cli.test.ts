@@ -130,4 +130,80 @@ describe("ver2 CLI", () => {
     expect(h.out.at(-1)).toContain("stuck");
     expect(await h.run("reconcile", "doc.txt", "--accept-live")).toBe(EXIT.ok);
   });
+
+  describe("prune", () => {
+    async function threeVersions(h: ReturnType<typeof harness>) {
+      for (const f of ["a.txt", "b.txt", "a.txt"]) expect(await h.run("put", "doc.txt", f)).toBe(EXIT.ok);
+    }
+
+    it("drops all but the newest N versions", async () => {
+      const h = harness();
+      await threeVersions(h);
+      h.out.length = 0;
+      expect(await h.run("prune", "doc.txt", "--keep", "1")).toBe(EXIT.ok);
+      expect(h.out.join("\n")).toContain("doc.txt: dropped 2 version(s), deleted 2 object(s)");
+      h.out.length = 0;
+      await h.run("versions", "doc.txt");
+      expect(h.out.join("\n").trim().split("\n")).toHaveLength(1);
+    });
+
+    it("reports a dry run without changing anything", async () => {
+      const h = harness();
+      await threeVersions(h);
+      h.out.length = 0;
+      expect(await h.run("prune", "doc.txt", "--keep", "1", "--dry-run")).toBe(EXIT.ok);
+      expect(h.out.join("\n")).toContain("would drop 2 version(s), delete 2 object(s)");
+      h.out.length = 0;
+      await h.run("versions", "doc.txt");
+      expect(h.out.join("\n").trim().split("\n")).toHaveLength(3);
+    });
+
+    it("prunes every key with --all", async () => {
+      const h = harness();
+      await threeVersions(h);
+      await h.run("put", "other.txt", "a.txt");
+      h.out.length = 0;
+      expect(await h.run("prune", "--all", "--keep", "1")).toBe(EXIT.ok);
+      expect(h.out.join("\n")).toContain("doc.txt: dropped 2");
+      expect(h.out.join("\n")).not.toContain("other.txt");
+    });
+
+    it("says so when there is nothing to prune", async () => {
+      const h = harness();
+      await h.run("put", "doc.txt", "a.txt");
+      h.out.length = 0;
+      expect(await h.run("prune", "doc.txt", "--keep", "5")).toBe(EXIT.ok);
+      expect(h.out.join("\n")).toBe("nothing to prune");
+    });
+
+    it("prints JSON with --json", async () => {
+      const h = harness();
+      await threeVersions(h);
+      h.out.length = 0;
+      expect(await h.run("prune", "doc.txt", "--keep", "2", "--json")).toBe(EXIT.ok);
+      const parsed = JSON.parse(h.out.join(""));
+      expect(parsed.results[0]).toMatchObject({ key: "doc.txt", dryRun: false });
+      expect(parsed.results[0].droppedVersionIds).toHaveLength(1);
+    });
+
+    it("is a usage error without --keep, with a bad --keep, or with both a key and --all", async () => {
+      const h = harness();
+      await h.run("put", "doc.txt", "a.txt");
+      expect(await h.run("prune", "doc.txt")).toBe(EXIT.usage);
+      for (const keep of ["0", "-1", "1.5", "abc"]) expect(await h.run("prune", "doc.txt", "--keep", keep), keep).toBe(EXIT.usage);
+      expect(await h.run("prune", "doc.txt", "--all", "--keep", "1")).toBe(EXIT.usage);
+      expect(await h.run("prune", "--keep", "1")).toBe(EXIT.usage);
+    });
+
+    it("exits 1 and lists the objects when some deletes fail", async () => {
+      const h = harness();
+      await threeVersions(h);
+      h.store.fault = (op, key, phase) => {
+        if (op === "delete" && key.startsWith(".ver2/o/") && phase === "before") throw new Error("simulated outage");
+      };
+      h.out.length = 0;
+      expect(await h.run("prune", "doc.txt", "--keep", "1")).toBe(EXIT.error);
+      expect(h.out.join("\n")).toContain("could not delete");
+    });
+  });
 });
