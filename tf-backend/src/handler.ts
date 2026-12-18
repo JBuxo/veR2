@@ -5,6 +5,7 @@ import { errorResponse } from "./errors.js";
 import { textResponse } from "./http.js";
 import { LockStore } from "./lock.js";
 import { handleLock, handleUnlock } from "./lock-handlers.js";
+import { deleteState, getState, postState } from "./state.js";
 
 export interface BackendOptions {
   store: ObjectStore;
@@ -72,7 +73,17 @@ export function createHandler(options: BackendOptions): Handler {
       if (req.method === "UNLOCK") return handleUnlock(deps, key, req);
       return textResponse(405, "use LOCK or UNLOCK", { allow: "LOCK, UNLOCK" });
     }
-    return textResponse(405, "use GET, POST or DELETE", { allow: "GET, POST, DELETE" });
+    const lockIdParam = url.searchParams.get("ID");
+    switch (req.method) {
+      case "GET":
+        return getState(deps, key);
+      case "POST":
+        return postState(deps, key, req, lockIdParam);
+      case "DELETE":
+        return deleteState(deps, key, lockIdParam);
+      default:
+        return textResponse(405, "use GET, POST or DELETE", { allow: "GET, POST, DELETE" });
+    }
   }
 
   return async (req) => {
