@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "changelog": "node scripts/generate-changelog.mjs",
+    "prebuild": "node scripts/generate-changelog.mjs --if-git",
     "build": "next build",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit"
