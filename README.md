@@ -21,7 +21,7 @@ readers ──────────────────► uploads/a.png 
 - **Reads don't change.** Live objects stay at their keys, and veR2 is never in the read path.
 - **Writes go through veR2.** Each write keeps an immutable copy, promotes it to the live key with R2's conditional-copy guards, and journals every step so a crash can be finished or undone from evidence.
 - **Direct writes are caught.** If something writes to R2 behind veR2's back, the next veR2 write preserves that object as an `external` version before replacing it.
-- **Only R2 credentials needed** at the Lite tier. Metadata lives in the bucket. SQL metadata stores (SQLite, Postgres, D1), a Workers driver and enterprise features (retention, audit, policies) are planned. See the [architecture](docs/superpowers/specs/2026-10-13-ver2-architecture.md).
+- **Only R2 credentials needed** at the Lite tier. Metadata lives in the bucket. SQL metadata stores (SQLite, Postgres, D1), a Workers driver and enterprise features (audit, policies) are planned. See the [architecture](docs/superpowers/specs/2026-10-13-ver2-architecture.md).
 
 ```ts
 import { createVer2 } from "@ver2/sdk";

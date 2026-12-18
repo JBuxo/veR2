@@ -27,7 +27,7 @@ veR2 guarantees what R2 lets it guarantee and documents the rest. Every assumpti
 ### Performance
 
 - **About 5–6 R2 requests per put**, and R2 allows roughly one write per second per key. Rewriting the same key rapidly produces 429s (`STORAGE_ERROR`, retryable).
-- **History lives in one manifest per key**, read and rewritten about twice per write. At roughly 300–400 bytes per version, 10,000 versions is about 4 MB per round trip, so latency grows with history length. Retention and pruning are planned.
+- **History lives in one manifest per key**, read and rewritten about twice per write. At roughly 300–400 bytes per version, 10,000 versions is about 4 MB per round trip, so latency grows with history length. Set `retention: { keepLast: n }` (or run `ver2 prune`) to cap it. Pruned versions are gone for good and can't be restored.
 
 ### Interrupted operations
 

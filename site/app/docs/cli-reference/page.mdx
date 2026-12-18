@@ -76,6 +76,23 @@ Each result is one of:
 
 `--dry-run` reports what would happen without writing anything. `--accept-live` resolves `stuck` operations by keeping whatever is at the key now. `reconcile` exits with code 4 if anything is still stuck.
 
+## prune
+
+```bash
+ver2 prune <key> --keep <n> [--dry-run]
+ver2 prune --all --keep <n> [--dry-run]
+```
+
+Drops history beyond the newest `<n>` records of `<key>`, or of every versioned key with `--all`. The current version is always kept, and so is any object a kept record still uses (a restore shares the object of the version it restores). Pruned versions can no longer be listed, downloaded or restored, so try `--dry-run` first: it reports what would go and changes nothing.
+
+The manifest is rewritten first and the unreferenced version objects are deleted afterwards. If a delete fails, the history is already correct; the object is listed in the output and `prune` exits with code 1. Prints `nothing to prune` when no key has more than `<n>` records.
+
+| Option | Effect |
+|---|---|
+| `--keep <n>` | Required. An integer of at least 1 |
+| `--all` | Prune every versioned key instead of one |
+| `--dry-run` | Report without changing anything |
+
 ## Global options
 
 | Option | Effect |
