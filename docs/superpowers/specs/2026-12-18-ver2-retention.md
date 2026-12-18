@@ -48,6 +48,8 @@ A `restore` record reuses the `objectKey` of the version it restores ("no byte c
 6. After the commit succeeds, delete each orphan. `DELETE` ignores conditions on R2, which is safe here because version keys are fresh ULIDs that nothing else will ever reference again, and step 5 already removed the last reference.
 7. Return `{ dropped: n, deletedObjects: m, failedObjects: [...] }`. A failed delete is reported, not retried blindly; the object stays unreferenced and is collected by GC (see `2026-12-18-ver2-phase5-enterprise.md`).
 
+**Orphan deletion re-reads the manifest.** Step 6 does not trust the plan from step 4: it re-reads the manifest and skips every object a record or the pending operation still references. Without this, a commit that recovery settled without the trim would leave the plan's "orphans" referenced, and deleting them would lose data.
+
 **Races**
 
 - *A concurrent `put`* changes the manifest, so step 5's CAS fails and the prune restarts.
@@ -68,7 +70,7 @@ Because the commit rewrites the manifest anyway, this also keeps the manifest at
 
 | Where | Addition |
 |---|---|
-| SDK | `ver2.prune(key, policy?)`; `retention` option on `createVer2`; `PruneResult` type |
+| SDK | `ver2.prune(key, policy?, { dryRun })`, `ver2.pruneAll(policy?, { dryRun })`; `retention` option on `createVer2`; `PruneResult` type |
 | CLI | `ver2 prune <key> --keep N [--dry-run]`, `ver2 prune --all --keep N` (iterates `list`) |
 | `@ver2/tf-backend` | `TF_BACKEND_KEEP_LAST` environment variable, passed as `retention` |
 

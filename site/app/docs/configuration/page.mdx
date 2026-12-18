@@ -12,6 +12,7 @@ export const metadata = { title: "Configuration" };
 | `meta` | manifests in the bucket | Where version metadata lives. The default stores manifests under the namespace, so only R2 credentials are needed |
 | `namespace` | `".ver2"` | Reserved key prefix for veR2's own objects |
 | `leaseMs` | `60000` | How long an in-flight operation holds a key before it is presumed crashed and recovery may settle it |
+| `retention` | off | `{ keepLast: n }`: keep only the newest `n` history records per key, trimmed in the same write that commits (no extra requests). [`ver2 prune`](/docs/cli-reference/#prune) applies a limit to history that already exists |
 | `now` | `() => new Date()` | Clock, for tests |
 | `newId` | ULID generator | Version and operation IDs, for tests. Must return unique ASCII IDs of at most 26 characters |
 
