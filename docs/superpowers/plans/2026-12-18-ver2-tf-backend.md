@@ -2094,7 +2094,7 @@ Where the code differs from the plan above:
 - `test/runtime-agnostic.test.ts`: adds a check that the forbidden patterns actually match what they claim to.
 - Task 8's crash tests all passed unmodified against the engine, including the two lost-response cases (a thrown plain `Error` leaves the op pending, so the retry within the lease is `503`).
 
-Task 13 (manual end-to-end), run 2026-12-18 with **Terraform 1.16.5** (OpenTofu was not installed) against the built handler over real HTTP, with `MemoryObjectStore` behind it. The R2 half was **not** run: the configured R2 credentials return `401 Unauthorized`.
+Task 13 (manual end-to-end), run 2026-12-18 with **Terraform 1.16.5** (OpenTofu was not installed) against the built handler over real HTTP, with `MemoryObjectStore` behind it. That first run used `MemoryObjectStore` behind the handler; the R2 run is below.
 
 - `init` + `apply`: `GET` 404, `LOCK` 200, `POST ?ID=<lock id>` 200, `UNLOCK` 200 (with the 207-byte lock info). One version recorded.
 - A changed `apply` recorded a second version; an unchanged `apply` recorded none (the no-op skip works with a real client).
@@ -2102,7 +2102,16 @@ Task 13 (manual end-to-end), run 2026-12-18 with **Terraform 1.16.5** (OpenTofu 
 - **`terraform force-unlock` sends `UNLOCK` with an empty body** (0 bytes) and gets `200`. The empty-body assumption holds.
 - Force-unlock **during** an `apply` (a 12 s `local-exec`): the run's final `POST ?ID=…` was refused with `409`, Terraform reported "Failed to save state", wrote `errored.tfstate`, and history was unchanged.
 
-Not covered: R2 itself (the lock `If-None-Match: *` create and the version copies against the real bucket), and OpenTofu. Task 14's push and PR are pending the owner's review of the specs.
+Second run, same day, against **real R2** (a dedicated test bucket) with the built `ver2-tf-backend` bin and the built `ver2` CLI:
+
+- `npm test -w @ver2/sdk -- integration`: **24 passed** (the `ObjectStore` contract suite, including the `cf-copy-destination-*`, `If-Match` and `If-None-Match` cases, and the engine tests).
+- Terraform 1.16.5 `init` + three `apply`s (create, change, unchanged): `LOCK` / `POST` / `UNLOCK` as expected, two versions recorded, the unchanged apply wrote nothing.
+- A held lock made `apply` fail with `423`; `terraform force-unlock` released it.
+- `ver2 versions` listed the history; `ver2 restore` of the oldest version made the backend serve serial 1 / tag "one" again instead of serial 2 / "two".
+- Force-unlock during a running `apply`: the final state write was refused (`409`), Terraform wrote `errored.tfstate`, history was unchanged.
+- The bucket was empty before and was emptied again afterwards.
+
+Not covered: OpenTofu, and a Worker deployment (Phase 4). Task 14's push and PR are pending the owner's review of the specs.
 
 ### Task 13: Manual end-to-end against real R2 and OpenTofu
 
