@@ -122,10 +122,12 @@ PendingOp  { opId, type: "put"|"delete"|"restore", record, expectedLiveEtag, sta
 | Phase | Delivers | Plan |
 |---|---|---|
 | 1 | Lite core: key policy, errors, S3 + memory stores, manifest store, put/delete/restore/download/recover, CLI | `plans/2026-10-13-ver2-phase1-core.md` |
-| 2 | Large objects: streaming bodies, multipart (probe R2 conditional `CompleteMultipartUpload` first), staged uploads + `commit` for browser presigned PUTs | to write |
-| 3 | SQL metadata stores (SQLite via `node:sqlite`, Postgres, D1 over HTTP), shared `MetadataStore` contract suite, `ver2 meta migrate`, `ver2 meta rebuild` from R2 | to write |
-| 4 | Workers `R2Bucket` binding driver (probe `onlyIf` semantics; no server-side copy → streamed promote) | to write |
-| 5 | Enterprise: GC + retention/legal hold, audit event hooks, OpenTelemetry, authorization hooks, multi-bucket | to write |
+| 2 | Large objects: streaming bodies, multipart (probe R2 conditional `CompleteMultipartUpload` first), staged uploads + `commit` for browser presigned PUTs | spec: `specs/2026-12-18-ver2-phase2-large-objects.md` |
+| 3 | SQL metadata stores (SQLite via `node:sqlite`, Postgres, D1 over HTTP), shared `MetadataStore` contract suite, `ver2 meta migrate`, `ver2 meta rebuild` from R2 | spec: `specs/2026-12-18-ver2-phase3-sql-metadata.md` |
+| 4 | Workers `R2Bucket` binding driver (probe `onlyIf` semantics; no server-side copy → streamed promote) | spec: `specs/2026-12-18-ver2-phase4-workers.md` |
+| 5 | Enterprise: GC + retention/legal hold, audit event hooks, OpenTelemetry, authorization hooks, multi-bucket | spec: `specs/2026-12-18-ver2-phase5-enterprise.md`; retention: `specs/2026-12-18-ver2-retention.md` |
+
+Separate from the phases: the Terraform/OpenTofu `http` backend (`@ver2/tf-backend`) is specified in `specs/2026-12-18-ver2-tf-backend.md` and planned in `plans/2026-12-18-ver2-tf-backend.md`. It needs only Phase 1 to run on Node; the Worker entry waits for Phase 4.
 
 ## Documented limitations
 
