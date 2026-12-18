@@ -6,6 +6,7 @@
   "workspaces": [
     "sdk",
     "cli",
+    "tf-backend",
     "site"
   ],
   "engines": {

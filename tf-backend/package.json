@@ -1,0 +1,40 @@
+{
+  "name": "@ver2/tf-backend",
+  "version": "0.1.0",
+  "description": "Terraform / OpenTofu http backend that keeps every state version in R2 through veR2",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JBuxo/ver2.git",
+    "directory": "tf-backend"
+  },
+  "type": "module",
+  "bin": {
+    "ver2-tf-backend": "dist/main.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1152.0",
+    "@ver2/sdk": "^0.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
