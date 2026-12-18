@@ -63,7 +63,7 @@ Core files (everything except `node.ts`, `config.ts`, `main.ts`) must not import
 - Create: `tf-backend/package.json`, `tf-backend/tsconfig.json`, `tf-backend/tsconfig.build.json`, `tf-backend/vitest.config.ts`, `tf-backend/LICENSE`, `tf-backend/src/index.ts`, `tf-backend/test/wiring.test.ts`
 - Modify: `package.json` (root `workspaces`)
 
-- [ ] **Step 0: Create the branch**
+- [x] **Step 0: Create the branch**
 
 ```bash
 git checkout docs/tf-backend-spec
@@ -72,7 +72,7 @@ git checkout -b feat/tf-backend
 
 (The spec and this plan live on `docs/tf-backend-spec`; branching from it keeps them with the code. Rebase onto `main` once that PR merges.)
 
-- [ ] **Step 1: Write `tf-backend/package.json`**
+- [x] **Step 1: Write `tf-backend/package.json`**
 
 ```json
 {
@@ -117,7 +117,7 @@ git checkout -b feat/tf-backend
 }
 ```
 
-- [ ] **Step 2: Write the config files**
+- [x] **Step 2: Write the config files**
 
 `tf-backend/tsconfig.json`:
 
@@ -165,7 +165,7 @@ export default defineConfig({
 
 Copy the license: `cp cli/LICENSE tf-backend/LICENSE`.
 
-- [ ] **Step 3: Add the workspace to the root `package.json`**
+- [x] **Step 3: Add the workspace to the root `package.json`**
 
 Change `"workspaces": ["sdk", "cli", "site"]` to:
 
@@ -180,7 +180,7 @@ Change `"workspaces": ["sdk", "cli", "site"]` to:
 
 Do not change the `release` script: publishing this package is a separate decision.
 
-- [ ] **Step 4: Write the failing wiring test**
+- [x] **Step 4: Write the failing wiring test**
 
 `tf-backend/src/index.ts` (empty placeholder so the package compiles):
 
@@ -204,7 +204,7 @@ describe("workspace wiring", () => {
 });
 ```
 
-- [ ] **Step 5: Install and run**
+- [x] **Step 5: Install and run**
 
 Run: `npm install` (repo root; updates `package-lock.json` with the new workspace)
 Then: `npm test -w @ver2/tf-backend`
@@ -213,7 +213,7 @@ Expected: 1 test passes. (This test is a wiring check, so it passes as soon as t
 Run: `npm run typecheck -w @ver2/tf-backend`
 Expected: exits 0 with no output.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add package.json package-lock.json tf-backend
@@ -228,7 +228,7 @@ git commit -m "chore(tf-backend): scaffold the @ver2/tf-backend workspace"
 - Create: `tf-backend/src/digest.ts`, `tf-backend/src/auth.ts`
 - Test: `tf-backend/test/auth.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tf-backend/test/auth.test.ts`:
 
@@ -278,12 +278,12 @@ describe("isAuthorized", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/tf-backend -- auth`
 Expected: FAIL, `Failed to resolve import "../src/auth.js"`.
 
-- [ ] **Step 3: Implement `digest.ts`**
+- [x] **Step 3: Implement `digest.ts`**
 
 `tf-backend/src/digest.ts`:
 
@@ -301,7 +301,7 @@ export async function sha256Hex(data: Uint8Array | string): Promise<string> {
 }
 ```
 
-- [ ] **Step 4: Implement `auth.ts`**
+- [x] **Step 4: Implement `auth.ts`**
 
 `tf-backend/src/auth.ts`:
 
@@ -353,12 +353,12 @@ export async function isAuthorized(req: Request, expected: Credentials): Promise
 }
 ```
 
-- [ ] **Step 5: Run it to see it pass**
+- [x] **Step 5: Run it to see it pass**
 
 Run: `npm test -w @ver2/tf-backend -- auth`
 Expected: 7 tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tf-backend/src/digest.ts tf-backend/src/auth.ts tf-backend/test/auth.test.ts
@@ -373,7 +373,7 @@ git commit -m "feat(tf-backend): basic auth with constant-time comparison"
 - Create: `tf-backend/src/http.ts`, `tf-backend/src/errors.ts`
 - Test: `tf-backend/test/errors.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tf-backend/test/errors.test.ts`:
 
@@ -428,12 +428,12 @@ describe("errorResponse", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/tf-backend -- errors`
 Expected: FAIL, `Failed to resolve import "../src/errors.js"`.
 
-- [ ] **Step 3: Implement `http.ts`**
+- [x] **Step 3: Implement `http.ts`**
 
 `tf-backend/src/http.ts`:
 
@@ -448,7 +448,7 @@ export const jsonResponse = (status: number, json: string): Response =>
 export const ok = (): Response => new Response(null, { status: 200 });
 ```
 
-- [ ] **Step 4: Implement `errors.ts`**
+- [x] **Step 4: Implement `errors.ts`**
 
 `tf-backend/src/errors.ts`:
 
@@ -484,12 +484,12 @@ export function errorResponse(e: unknown): Response {
 }
 ```
 
-- [ ] **Step 5: Run it to see it pass**
+- [x] **Step 5: Run it to see it pass**
 
 Run: `npm test -w @ver2/tf-backend -- errors`
 Expected: 7 tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tf-backend/src/http.ts tf-backend/src/errors.ts tf-backend/test/errors.test.ts
@@ -506,7 +506,7 @@ git commit -m "feat(tf-backend): map SDK and storage errors to HTTP responses"
 
 The lock is an object at `<ns>/locks/<sha256(state key)>` holding Terraform's lock-info JSON verbatim. Acquire is `PUT If-None-Match: *`. It is a separate object from the manifest because the manifest lease (60 s) cannot cover a whole `apply`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tf-backend/test/lock.test.ts`:
 
@@ -612,12 +612,12 @@ describe("LockStore", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/tf-backend -- lock.test`
 Expected: FAIL, `Failed to resolve import "../src/lock.js"`.
 
-- [ ] **Step 3: Implement `lock.ts`**
+- [x] **Step 3: Implement `lock.ts`**
 
 `tf-backend/src/lock.ts`:
 
@@ -698,12 +698,12 @@ export class LockStore {
 }
 ```
 
-- [ ] **Step 4: Run it to see it pass**
+- [x] **Step 4: Run it to see it pass**
 
 Run: `npm test -w @ver2/tf-backend -- lock.test`
 Expected: 11 tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tf-backend/src/lock.ts tf-backend/test/lock.test.ts
@@ -721,7 +721,7 @@ git commit -m "feat(tf-backend): lock objects with create-only acquire"
 
 State and lock routes are filled in by Tasks 6 and 7. Until then every authenticated, valid request ends in `405`, and the tests here cover only what this task owns: auth, routing, key policy and method checks.
 
-- [ ] **Step 1: Write the test helpers**
+- [x] **Step 1: Write the test helpers**
 
 `tf-backend/test/helpers.ts`:
 
@@ -757,7 +757,7 @@ export function makeBackend(options: BackendOptionsForTests = {}) {
 }
 ```
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test**
 
 `tf-backend/test/handler.test.ts`:
 
@@ -839,12 +839,12 @@ describe("key policy", () => {
 
 Note: the reserved-namespace rule cannot be reached through `/states/...` with the default prefix (`tfstate/`), because the prefix keeps every key outside `.ver2/`. It is covered by the SDK's `sdk/test/keys.test.ts`.
 
-- [ ] **Step 3: Run it to see it fail**
+- [x] **Step 3: Run it to see it fail**
 
 Run: `npm test -w @ver2/tf-backend -- handler`
 Expected: FAIL, `Failed to resolve import "../src/handler.js"`.
 
-- [ ] **Step 4: Implement `deps.ts`**
+- [x] **Step 4: Implement `deps.ts`**
 
 `tf-backend/src/deps.ts`:
 
@@ -864,7 +864,7 @@ export interface Deps {
 }
 ```
 
-- [ ] **Step 5: Implement the handler with routing**
+- [x] **Step 5: Implement the handler with routing**
 
 `tf-backend/src/handler.ts`:
 
@@ -958,7 +958,7 @@ export function createHandler(options: BackendOptions): Handler {
 
 At this point `key` and `deps` are computed but unused by the dispatch; TypeScript's `noUnusedLocals` is not enabled in `tsconfig.base.json`, so this compiles. Tasks 6 and 7 use them.
 
-- [ ] **Step 6: Export from the package**
+- [x] **Step 6: Export from the package**
 
 `tf-backend/src/index.ts`:
 
@@ -967,7 +967,7 @@ export { type Credentials } from "./auth.js";
 export { type BackendOptions, createHandler, type Handler } from "./handler.js";
 ```
 
-- [ ] **Step 7: Run it to see it pass**
+- [x] **Step 7: Run it to see it pass**
 
 Run: `npm test -w @ver2/tf-backend -- handler`
 Expected: all tests pass.
@@ -975,7 +975,7 @@ Expected: all tests pass.
 Run: `npm run typecheck -w @ver2/tf-backend`
 Expected: exits 0.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add tf-backend/src tf-backend/test
@@ -991,7 +991,7 @@ git commit -m "feat(tf-backend): handler with auth gate, routing and key policy"
 - Modify: `tf-backend/src/handler.ts` (route lock methods)
 - Test: `tf-backend/test/locking.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tf-backend/test/locking.test.ts`:
 
@@ -1072,12 +1072,12 @@ describe("UNLOCK", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/tf-backend -- locking`
 Expected: FAIL; LOCK requests return 405 instead of 200/423.
 
-- [ ] **Step 3: Implement `lock-handlers.ts`**
+- [x] **Step 3: Implement `lock-handlers.ts`**
 
 `tf-backend/src/lock-handlers.ts`:
 
@@ -1118,7 +1118,7 @@ export async function guardWrite(deps: Deps, key: string, id: string | null): Pr
 }
 ```
 
-- [ ] **Step 4: Route the lock methods**
+- [x] **Step 4: Route the lock methods**
 
 In `tf-backend/src/handler.ts`, add the import:
 
@@ -1136,7 +1136,7 @@ and replace the `if (target.lock) { ... }` block in `dispatch` with:
     }
 ```
 
-- [ ] **Step 5: Run it to see it pass**
+- [x] **Step 5: Run it to see it pass**
 
 Run: `npm test -w @ver2/tf-backend -- locking`
 Expected: 10 tests pass.
@@ -1144,7 +1144,7 @@ Expected: 10 tests pass.
 Run: `npm test -w @ver2/tf-backend`
 Expected: all tests so far pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tf-backend/src tf-backend/test
@@ -1160,7 +1160,7 @@ git commit -m "feat(tf-backend): LOCK and UNLOCK routes with a write guard"
 - Modify: `tf-backend/src/handler.ts` (route state methods)
 - Test: `tf-backend/test/state.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tf-backend/test/state.test.ts`:
 
@@ -1315,12 +1315,12 @@ describe("writes and locks", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/tf-backend -- state`
 Expected: FAIL; state requests return 405.
 
-- [ ] **Step 3: Implement `state.ts`**
+- [x] **Step 3: Implement `state.ts`**
 
 `tf-backend/src/state.ts`:
 
@@ -1383,7 +1383,7 @@ export async function deleteState(deps: Deps, key: string, lockIdParam: string |
 }
 ```
 
-- [ ] **Step 4: Route the state methods**
+- [x] **Step 4: Route the state methods**
 
 In `tf-backend/src/handler.ts`, add the import:
 
@@ -1407,7 +1407,7 @@ and replace the final `return textResponse(405, "use GET, POST or DELETE" ...)` 
     }
 ```
 
-- [ ] **Step 5: Run it to see it pass**
+- [x] **Step 5: Run it to see it pass**
 
 Run: `npm test -w @ver2/tf-backend`
 Expected: all tests pass (auth, errors, lock, handler, locking, state, wiring).
@@ -1415,7 +1415,7 @@ Expected: all tests pass (auth, errors, lock, handler, locking, state, wiring).
 Run: `npm run typecheck -w @ver2/tf-backend`
 Expected: exits 0.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tf-backend/src tf-backend/test
@@ -1431,7 +1431,7 @@ Every new write path needs tests for: a crash before the storage work, a crash a
 **Files:**
 - Test: `tf-backend/test/crash.test.ts`
 
-- [ ] **Step 1: Write the tests**
+- [x] **Step 1: Write the tests**
 
 `tf-backend/test/crash.test.ts`:
 
@@ -1551,12 +1551,12 @@ describe("crash paths", () => {
 });
 ```
 
-- [ ] **Step 2: Run them**
+- [x] **Step 2: Run them**
 
 Run: `npm test -w @ver2/tf-backend -- crash`
 Expected: all pass. The engine already implements the recovery. If a test fails, **do not weaken the assertion**: read the failure, compare it with the recovery table in `docs/superpowers/specs/2026-10-13-ver2-architecture.md`, and either fix a backend bug or report an SDK bug. One thing to check by reading, not guessing: whether a thrown plain `Error` from the fault hook leaves the op pending (treated as "no response, may still land") rather than settling it immediately, which is what the two lost-response tests assume.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tf-backend/test/crash.test.ts
@@ -1571,7 +1571,7 @@ git commit -m "test(tf-backend): crash and race paths through the handler"
 - Create: `tf-backend/src/node.ts`
 - Test: `tf-backend/test/node.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tf-backend/test/node.test.ts`:
 
@@ -1637,12 +1637,12 @@ describe("node adapter", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/tf-backend -- node`
 Expected: FAIL, `Failed to resolve import "../src/node.js"`.
 
-- [ ] **Step 3: Implement `node.ts`**
+- [x] **Step 3: Implement `node.ts`**
 
 `tf-backend/src/node.ts`:
 
@@ -1706,12 +1706,12 @@ export function serve(handler: Handler, options: { port: number; host?: string }
 }
 ```
 
-- [ ] **Step 4: Run it to see it pass**
+- [x] **Step 4: Run it to see it pass**
 
 Run: `npm test -w @ver2/tf-backend -- node`
 Expected: 4 tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tf-backend/src/node.ts tf-backend/test/node.test.ts
@@ -1727,7 +1727,7 @@ git commit -m "feat(tf-backend): node:http adapter"
 - Modify: `tf-backend/src/index.ts`
 - Test: `tf-backend/test/config.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `tf-backend/test/config.test.ts`:
 
@@ -1802,12 +1802,12 @@ describe("loadBackendConfig", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `npm test -w @ver2/tf-backend -- config`
 Expected: FAIL, `Failed to resolve import "../src/config.js"`.
 
-- [ ] **Step 3: Implement `config.ts`**
+- [x] **Step 3: Implement `config.ts`**
 
 `tf-backend/src/config.ts`:
 
@@ -1857,12 +1857,12 @@ export function loadBackendConfig(env: Record<string, string | undefined>): Back
 }
 ```
 
-- [ ] **Step 4: Run it to see it pass**
+- [x] **Step 4: Run it to see it pass**
 
 Run: `npm test -w @ver2/tf-backend -- config`
 Expected: 6 tests pass.
 
-- [ ] **Step 5: Implement the bin**
+- [x] **Step 5: Implement the bin**
 
 `tf-backend/src/main.ts`:
 
@@ -1898,7 +1898,7 @@ try {
 }
 ```
 
-- [ ] **Step 6: Export the Node pieces**
+- [x] **Step 6: Export the Node pieces**
 
 `tf-backend/src/index.ts`:
 
@@ -1909,7 +1909,7 @@ export { type BackendOptions, createHandler, type Handler } from "./handler.js";
 export { serve } from "./node.js";
 ```
 
-- [ ] **Step 7: Build and smoke-test the bin**
+- [x] **Step 7: Build and smoke-test the bin**
 
 Run: `npm run build -w @ver2/tf-backend`
 Expected: exits 0; `tf-backend/dist/main.js` starts with `#!/usr/bin/env node`.
@@ -1917,7 +1917,7 @@ Expected: exits 0; `tf-backend/dist/main.js` starts with `#!/usr/bin/env node`.
 Run: `node tf-backend/dist/main.js`
 Expected (no env set): prints `Missing configuration: R2_BUCKET, R2_ACCOUNT_ID or R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, TF_BACKEND_USER, TF_BACKEND_PASSWORD.` and exits 1.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add tf-backend/src tf-backend/test
@@ -1933,7 +1933,7 @@ The handler core must run on Workers later, so no core file may import `node:*`.
 **Files:**
 - Test: `tf-backend/test/runtime-agnostic.test.ts`
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 `tf-backend/test/runtime-agnostic.test.ts`:
 
@@ -1974,12 +1974,12 @@ describe("tf-backend core is runtime-agnostic", () => {
 
 `index.ts` is excluded because it re-exports the Node adapter; the Workers entry will import `handler.ts` directly.
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `npm test -w @ver2/tf-backend -- runtime-agnostic`
 Expected: passes. If a core file trips a pattern (for example a stray `Buffer`), fix the file, not the test.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tf-backend/test/runtime-agnostic.test.ts
@@ -1994,7 +1994,7 @@ git commit -m "test(tf-backend): keep the handler core free of Node APIs"
 - Create: `tf-backend/README.md`
 - Modify: `AGENTS.md` (repository layout), `README.md` (packages table)
 
-- [ ] **Step 1: Write `tf-backend/README.md`**
+- [x] **Step 1: Write `tf-backend/README.md`**
 
 ````markdown
 # @ver2/tf-backend
@@ -2058,7 +2058,7 @@ ver2 restore tfstate/prod <versionId>
 - A direct `DeleteObject` by anyone holding R2 credentials still destroys history. Give Terraform and CI no bucket credentials at all.
 ````
 
-- [ ] **Step 2: Update `AGENTS.md` and the root `README.md`**
+- [x] **Step 2: Update `AGENTS.md` and the root `README.md`**
 
 In `AGENTS.md`, the "Repository layout" block, add after the `cli/` line:
 
@@ -2074,7 +2074,7 @@ In `README.md`, the packages table near line 62, add after the `cli/` row:
 
 Keep the alignment of the existing table.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tf-backend/README.md AGENTS.md README.md
@@ -2082,6 +2082,19 @@ git commit -m "docs(tf-backend): README and repository layout"
 ```
 
 ---
+
+## Implementation notes (Tasks 1-12, done 2026-12-18)
+
+Where the code differs from the plan above:
+
+- `src/digest.ts`: `sha256` / `sha256Hex` take `Uint8Array<ArrayBuffer> | string`. `Uint8Array<ArrayBufferLike>` is not a valid WebCrypto `BufferSource`, and `npm run typecheck` rejects it.
+- `test/handler.test.ts`: `/states/%2E%2E` is not a 400. `new URL` resolves a bare dot segment before the handler sees it, so the path becomes `/` and the answer is 404 with no storage call. The test now asserts that separately; the encoded dot segments inside a name (`a%2F..%2Fb`) are still 400.
+- `test/node.test.ts`: the plan's conditional "unparseable request target" test (`if (res)`) could pass without asserting anything. It is replaced by a raw-socket test that asserts a `400` with the handler's own `bad request` body.
+- `test/config.test.ts`: the "never puts secret values in the error message" test fails if nothing throws, instead of passing vacuously.
+- `test/runtime-agnostic.test.ts`: adds a check that the forbidden patterns actually match what they claim to.
+- Task 8's crash tests all passed unmodified against the engine, including the two lost-response cases (a thrown plain `Error` leaves the op pending, so the retry within the lease is `503`).
+
+Status: Task 13 (manual OpenTofu end-to-end against real R2) has **not** been run. It still needs the `force-unlock` empty-body check. Task 14's push and PR are pending the owner's review of the specs.
 
 ### Task 13: Manual end-to-end against real R2 and OpenTofu
 
