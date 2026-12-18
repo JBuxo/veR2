@@ -2,6 +2,7 @@ import type { KeyPolicy } from "../keys.js";
 import type { Layout } from "../layout.js";
 import type { MetadataStore } from "../meta/types.js";
 import type { ObjectStore } from "../storage/types.js";
+import type { RetentionPolicy } from "./retention.js";
 
 export interface EngineContext {
   store: ObjectStore;
@@ -16,4 +17,6 @@ export interface EngineContext {
    * and the key policy reserves exactly 26 bytes for it.
    */
   newId: () => string;
+  /** When set, every commit also drops history beyond this policy. */
+  retention?: RetentionPolicy;
 }

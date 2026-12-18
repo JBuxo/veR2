@@ -1,4 +1,5 @@
 import type { EngineContext } from "../src/engine/context.js";
+import type { RetentionPolicy } from "../src/engine/retention.js";
 import { layout } from "../src/layout.js";
 import { ObjectStoreManifests } from "../src/meta/object-store-manifests.js";
 import type { Manifest } from "../src/meta/types.js";
@@ -22,8 +23,8 @@ export async function text(s: ReadableStream<Uint8Array>): Promise<string> {
 }
 
 /** Deterministic engine context over a fresh in-memory bucket. */
-export function setup(options: { fault?: FaultHook } = {}) {
-  const store = new MemoryObjectStore(options);
+export function setup(options: { fault?: FaultHook; retention?: RetentionPolicy } = {}) {
+  const store = new MemoryObjectStore({ fault: options.fault });
   const paths = layout(".ver2");
   let t = Date.parse("2026-01-01T00:00:00.000Z");
   let n = 0;
@@ -35,6 +36,7 @@ export function setup(options: { fault?: FaultHook } = {}) {
     leaseMs: 60_000,
     now: () => new Date(t),
     newId: () => `id${String(++n).padStart(4, "0")}`,
+    retention: options.retention,
   };
   return {
     ctx,
